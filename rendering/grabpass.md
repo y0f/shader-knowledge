@@ -28,7 +28,7 @@ float4 frag (v2f i) : SV_Target
     return UNITY_SAMPLE_SCREENSPACE_TEXTURE(_BackgroundTexture, i.grabPos.xy / i.grabPos.w);
 }
 ```
-See [stereo rendering](stereo.md) for the additions that single-pass instanced rendering needs.
+See [stereo rendering](stereo.md) for the additions that single-pass instanced rendering needs. If you read the texture with `Load`, see [reading exact pixels](stereo.md#reading-exact-pixels).
 
 ## Exporting textures with GrabPass
 Textures from named GrabPasses will be available globally in any shader, ie:

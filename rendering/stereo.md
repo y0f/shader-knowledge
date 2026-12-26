@@ -57,6 +57,52 @@ Screen-sized textures need these macros instead of `sampler2D` and `tex2D`:
 
 Source: [Unity manual](https://docs.unity3d.com/2022.3/Documentation/Manual/SinglePassInstancing.html), `UnityCG.cginc` and `HLSLSupport.cginc`.
 
+## Reading exact pixels
+The macros above are for sampling with a UV. If you read pixels by index with `Load`, or calculate positions from the size of the texture, nothing corrects them for you. In double-wide single-pass, which VRChat uses on PC, `GetDimensions` returns the width of both eyes together. Using that as the width of one eye squeezes the picture into one side of each eye and leaves a black gap next to it.
+
+Use half the width, and stay in the half that belongs to the current eye:
+```glsl
+#if defined(UNITY_STEREO_INSTANCING_ENABLED)
+Texture2DArray _GrabTexture;
+#else
+Texture2D _GrabTexture;
+#endif
+
+// Size in pixels of what one eye sees
+float2 EyeSize()
+{
+    float w, h;
+    #if defined(UNITY_STEREO_INSTANCING_ENABLED)
+    float slices;
+    _GrabTexture.GetDimensions(w, h, slices);
+    #else
+    _GrabTexture.GetDimensions(w, h);
+    #endif
+    #if defined(UNITY_SINGLE_PASS_STEREO)
+    w = floor(w * 0.5);
+    #endif
+    return float2(w, h);
+}
+
+// pixel counts from the corner of the current eye, sv_position is the SV_POSITION input of the fragment shader
+float4 LoadEye(int2 pixel, float4 sv_position)
+{
+    int2 size = (int2)EyeSize();
+    pixel = clamp(pixel, 0, size - 1); // never read from the other eye
+    #if defined(UNITY_STEREO_INSTANCING_ENABLED)
+    return _GrabTexture.Load(int4(pixel, unity_StereoEyeIndex, 0));
+    #else
+    #if defined(UNITY_SINGLE_PASS_STEREO)
+    pixel.x += sv_position.x >= size.x ? size.x : 0;
+    #endif
+    return _GrabTexture.Load(int3(pixel, 0));
+    #endif
+}
+```
+`SV_POSITION` counts from the corner of the whole texture, so in double-wide it also tells which eye is being drawn. Clip space is per eye: a quad from -1 to 1 covers one eye, not both.
+
+Desktop mode and the scene view don't show this mistake, and neither does a test with instanced stereo only. Test with `UNITY_SINGLE_PASS_STEREO` as well.
+
 ## Detecting the eye
 `UnityShaderVariables.cginc` defines `USING_STEREO_MATRICES` for all three single-pass modes. Testing only `UNITY_SINGLE_PASS_STEREO` misses instanced and multiview. `unity_StereoEyeIndex` is 0 for the left eye and 1 for the right.
 
