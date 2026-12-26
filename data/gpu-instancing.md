@@ -1,6 +1,6 @@
 # GPU instancing tricks
 
-GPU instancing is a feature primarily used for improving performance of rendering many of the same mesh. However, we it can be abused as a method of getting the positions of arbitrary objects in a shader, as an alternative to point lights (see point light abuse section in tips-and-tricks.md).
+GPU instancing is a feature primarily used for improving performance of rendering many of the same mesh. However, we it can be abused as a method of getting the positions of arbitrary objects in a shader, as an alternative to point lights (see [point lights](point-lights.md)).
 
 ## How to setup
 At the top the shader, add a pragma for instancing:
@@ -109,7 +109,7 @@ float4 frag (v2f i) : SV_Target
 ```
 And the result looks like so:
 
-![img](images/Instance1.gif)
+![img](../images/Instance1.gif)
 
 Notice how changing any of the 3 cubes affects the shading of all 3.
 
@@ -125,7 +125,7 @@ if (unity_ObjectToWorld[0][0].x == 0.4) return 0;
 ```
 Now the cube with scale of 0.4 is rendered differently from the other 2, even though all 3 positions are still tracked:
 
-![img](image/../images/Instance2.gif)
+![img](../images/Instance2.gif)
 
 This solution isn't very robust though, so a better solution is described in the following section.
 
@@ -148,7 +148,7 @@ public class SetSortingOrder : MonoBehaviour
 
 Add the script to each of the renderers, and make sure to set a different number for each in the inspector. I used 0, 1, 2. Then, enable the script on each of the renderers. Let's test it out:
 
-![img](images/Instance3.gif)
+![img](../images/Instance3.gif)
 
 Notice how you can now rely on the instance IDs being stable!
 
@@ -166,7 +166,7 @@ float4 frag (v2f i) : SV_Target
 
 And see how every renderer is getting a different, stable shade of gray:
 
-![img](images/Instance4.gif)
+![img](../images/Instance4.gif)
 
 ## Directly accessing instance data buffer
 If you don't want to jump through the hoops of using macros to access specific transform matrices, you can directly access the data like so:

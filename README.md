@@ -1,15 +1,37 @@
-**Note: I no longer actively maintain this repository. Most of the information here should still be correct. If you spot any issues, or want to add information about a topic, I will gladly accept pull requests.**
-
 # Shader knowledge
-Trying to document obscure technical VRChat knowledge, mostly related to shader development. If I'm wrong about something feel free to correct me with an issue, PR, or message on discord @pema99. Same goes if you have any topics to add information about.
 
-# Table of contents
-- [Camera loops](camera-loops.md) - Using cameras for stateful shaders.
-- [Shader data to udon](shader-data-to-udon.md) - Reading data from shaders into Udon.
-- [GPU instancing](gpu-instancing.md) - Abuse for tracking positions of objects in a shader.
-- [Geometry shaders](geometry-shaders.md) - Some information about everyones favorite oddball type of shader.
-- [Raymarching](raymarching.md) - Tips for raymarched shaders, not very useful if you don't understand raymarching.
-- [Depth texture](depth-texture.md) - Information about depth based effects.
-- [Multiple Render Targets](mrt.md) - Rendering to multiple render targets from a single shader pass, including stateful loops.
-- [Tips and tricks](tips-and-tricks.md) - Various smaller nuggets of knowledge.
-- [Resources](resources.md) - Various external resources containing knowledge of varying degrees of obscurity.
+Notes on shader techniques for VRChat, Unity's Built-in Render Pipeline and HLSL.
+
+This is an independent continuation of [pema99/shader-knowledge](https://github.com/pema99/shader-knowledge). Most of the original text is by Pema Malling and the people credited on each page.
+
+## Rendering
+- [Depth texture](rendering/depth-texture.md): world position and normals from depth, and what gets into the texture.
+- [GrabPass](rendering/grabpass.md): sharing the screen with other shaders.
+- [Raymarching](rendering/raymarching.md): ray setup, writing depth and early Z.
+- [Render state](rendering/render-state.md): transparent draw order and wireframes.
+
+## Geometry
+- [Clip space](geometry/clip-space.md): placing geometry straight on the screen.
+- [Geometry shaders](geometry/geometry-shaders.md): generating geometry, instancing and output limits.
+
+## Data
+- [Camera loops](data/camera-loops.md): stateful shaders with cameras.
+- [GPU instancing](data/gpu-instancing.md): reading the positions of other renderers.
+- [Large arrays](data/large-arrays.md): getting past the 1023-element limit.
+- [Multiple render targets](data/mrt.md): writing up to 8 textures in one pass.
+- [Packing data](data/packing.md): storing integers in float textures.
+- [Point lights](data/point-lights.md): passing positions to shaders with lights.
+- [Udon](data/udon.md): reading shader output in Udon.
+
+## HLSL and ShaderLab
+- [Compiler](hlsl/compiler.md): flow control attributes and pragmas.
+- [Material properties](hlsl/properties.md): drawers, default textures and global overrides.
+- [Math](hlsl/math.md): modulo, matrix inverse and spherical harmonics.
+- [Textures and samplers](hlsl/textures.md): existence checks and inline samplers.
+
+## VRChat
+- [Avatars](vrchat/avatars.md): behaviour that differs between local and remote players.
+- [Shader globals](vrchat/shader-globals.md): detecting mirrors, cameras and VR.
+
+## More
+- [Resources](resources.md): tutorials, talks and other collections.

@@ -28,13 +28,13 @@ Lastly, some steps you should take to improve performance:
 - Set the 'Culling Mask' of the camera to only show that layer
 
 At the end of this, your setup should look roughly like so:
-![img](images/CamLoop1.png)
+![img](../images/CamLoop1.png)
 
 ## Making the loop do something
 - Open the shader you created previously in an editor
 - Change the last line of the frag function from `return col;` to `return frac(col + 0.01);`, this should cause the quad to be colored slightly brighter than it was last frame, every frame, until the color becomes fully white and wraps around. `col` will be the color the quad at the current pixel last frame.
 - Enter play mode to see the camera loop in action
-![img](images/CamLoop2.gif)
+![img](../images/CamLoop2.gif)
 
 In general, you can read any pixel of the the RenderTexture within the shader to get the color at that pixel _last_ frame. Calculations can then be based on these colors. You can essentially view each pixel in the RenderTexture as a memory cell that can be read from and written to. For example, if the goal were to implement GPU-based particles, each pixel might store the position of a particle in its color.
 
@@ -68,7 +68,7 @@ Remember that one of these materials (either MatA or MatB) should have a simple 
 
 The setup looks like so:
 
-![img](images/CamLoop3.png)
+![img](../images/CamLoop3.png)
 
 ## Tips for avatars
 One of the main use cases of camera loops are stateful shaders on avatars. When using them for this, there are a couple of caveats to keep in mind:

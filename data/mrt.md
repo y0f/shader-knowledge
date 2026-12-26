@@ -52,7 +52,7 @@ fragout frag (v2f i)
 
 With this setup, put the shader on a some piece of geometry, I'll use a cube, and enter playmode to test it out. Make sure the camera can see the geometry. Now, notice how each RenderTexture will contain different results:
 
-![](images/MRT1.gif)
+![](../images/MRT1.gif)
 
 ## MRT camera loops
 MRT is especially useful for implementing large camera loops with a single pass. This is quite an advanced topic, so as a prerequisite, you should understand camera loops, which are explained [here](camera-loops.md).
@@ -61,7 +61,7 @@ The idea is to use MRT to implement the equivalent of up to 8 consecutive camera
 
 First, we set up our double-buffered camera loop as usual. 2 ortographic cameras looking at a quads. There is no need to assign anything to their 'Target Texture' field.
 
-![](images/MRT2.png)
+![](../images/MRT2.png)
 
 Next, we create 6 RenderTextures with the same sizes (2 for each of 3 camera loops we are simulating, since each needs double-buffering). I'll use the naming scheme `RT0`-`RT2` for the main textures, and `RT0_DB`-`RT2_DB` for the double buffer textures.
 
@@ -152,11 +152,11 @@ Now, we make materials for the 2 shaders and apply them to our 2 quads. Make sur
 
 Now, to make sure we can actually see each of the 3 simulated loops in action, I'll put each of the 3 main RenderTextures on quads. If everything was set up correctly, you should be able to enter playmode and see the loops running in the game view:
 
-![](images/MRT3.gif)
+![](../images/MRT3.gif)
 
 Here, the 3 top quads are simply showing the 3 main RenderTextures, and the bottom 2 make up the camera loop, being the main loop quad and double-buffering quad respectively.
 
-I realize some may struggle setting this up. For that reason, I have attached an UnityPackage containing an scene with this example setup in attachments folder. You can grab it [here](attachments/MRTExample.unitypackage).
+I realize some may struggle setting this up. For that reason, I have attached an UnityPackage containing an scene with this example setup in attachments folder. You can grab it [here](../attachments/MRTExample.unitypackage).
 
 ## A note about Oculus Quest
 There is an issue with Oculus Quest where the main render target of the _last_ Camera which you call `SetTargetBuffers` on will have a strange debug menu drawn over it. If you run into this issue, just make another Camera which isn't used for anything, and call `SetTargetBuffers` on it, pointing it to some dummy RenderTexture.

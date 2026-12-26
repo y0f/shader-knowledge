@@ -41,12 +41,12 @@ The next step is to create the Texture2D asset to use for reading the pixel data
 - Make sure that 'Read/Write Enabled' is checked under the 'Advanced' of the texture import settings
 - You might also want to set 'Filter Mode' to 'Point (no filter)'. You can also turn off 'Generate Mip Maps'.
 
-![img](images/Read1.png)
+![img](../images/Read1.png)
 
 ## Floating point formats
 The texture format of the imported Texture2D should match the format of your RenderTexture. This becomes an issue when using floating point formats for the RenderTexture, since the formats available from the drop down are quite limited:
 
-![img](images/Read2.png)
+![img](../images/Read2.png)
 
 Luckily, it is possible to choose other formats than those shown here by manually editing the .meta file of the texture:
 - Open the corresponding .meta file for your texture in a text editor (somethinglike MyTextureName.png.meta)
@@ -56,11 +56,11 @@ Luckily, it is possible to choose other formats than those shown here by manuall
 
 Doing this will break the inspector for the texture importer a bit, if you get the following dialogue. Don't press either 'Apply' or 'Revert'. Instead, just press the red X at the top right to close the dialogue.
 
-![img](images/Read3.png)
+![img](../images/Read3.png)
 
 You can check if your changes worked by looking at the preview at the bottom of the texture inspector:
 
-![img](images/Read4.png)
+![img](../images/Read4.png)
 
 ## Note about performance
 This setup causes quite a bit of CPU overhead, and you should only really use it if you have a valid reason for reading data out of a shader. We are getting `Graphics.Blit` for worlds at some point, which could invalidate this setup. Currently, there aren't other ways of reading data out of a shader.
