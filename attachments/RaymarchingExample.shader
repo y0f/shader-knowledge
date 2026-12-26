@@ -156,7 +156,7 @@ Shader "Pema99/Raymarching Example"
                 // Output a depth value, so that our raymarched geometry will interact with regular rasterized
                 // geometry. To do this, we must bring our intersection point into clip space, get the Z value (distance along the forward direction),
                 // and perform a perspective divide to account for perspective projection.
-                // Some notes on perspective projection: https://jsantell.com/model-view-projection/
+                // Some notes on perspective projection: https://web.archive.org/web/20261030043021/https://jsantell.com/model-view-projection/
                 // More notes: https://www.learnopengles.com/tag/perspective-divide/
                 float4 clip_position;
                 if (_WorldSpace)

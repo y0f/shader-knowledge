@@ -1,8 +1,8 @@
 # Depth texture
-Various methods of using the camera depth texture (or other depth texures) and gotchas when doing so. The camera depth texture is a texture that encodes scene depth for each pixel of the screen. It can be accessed by simply declaring a texture named `_CameraDepthTexture` in your shader, but there are some things to keep in mind when using it and other depth textures (for example depth only RenderTextures).
+Various methods of using the camera depth texture (or other depth textures) and gotchas when doing so. The camera depth texture is a texture that encodes scene depth for each pixel of the screen. It can be accessed by simply declaring a texture named `_CameraDepthTexture` in your shader, but there are some things to keep in mind when using it and other depth textures (for example depth only RenderTextures).
 
 ## Worldspace from depth
-Here is a shader that demonstrates using the `_CameraDepthTexture` to get the world space position of each fragment. Full shader source is [here](https://gist.github.com/pema99/b13a76508bba3e8b70caaaea920ec1c3).
+Here is a shader that demonstrates using the `_CameraDepthTexture` to get the world space position of each fragment. Full shader source is [here](https://gist.github.com/pema99/b13a76508bba3e8b70caaaea920ec1c3). The `inverse` function is on the [math page](../hlsl/math.md#matrix-inversion).
 ```glsl
 struct v2f
 {
@@ -13,41 +13,7 @@ struct v2f
 
 UNITY_DECLARE_DEPTH_TEXTURE(_CameraDepthTexture);
 
-float4x4 inverse(float4x4 mat)
-{
-    float4x4 M=transpose(mat);
-    float m01xy=M[0].x*M[1].y-M[0].y*M[1].x;
-    float m01xz=M[0].x*M[1].z-M[0].z*M[1].x;
-    float m01xw=M[0].x*M[1].w-M[0].w*M[1].x;
-    float m01yz=M[0].y*M[1].z-M[0].z*M[1].y;
-    float m01yw=M[0].y*M[1].w-M[0].w*M[1].y;
-    float m01zw=M[0].z*M[1].w-M[0].w*M[1].z;
-    float m23xy=M[2].x*M[3].y-M[2].y*M[3].x;
-    float m23xz=M[2].x*M[3].z-M[2].z*M[3].x;
-    float m23xw=M[2].x*M[3].w-M[2].w*M[3].x;
-    float m23yz=M[2].y*M[3].z-M[2].z*M[3].y;
-    float m23yw=M[2].y*M[3].w-M[2].w*M[3].y;
-    float m23zw=M[2].z*M[3].w-M[2].w*M[3].z;
-    float4 adjM0,adjM1,adjM2,adjM3;
-    adjM0.x=+dot(M[1].yzw,float3(m23zw,-m23yw,m23yz));
-    adjM0.y=-dot(M[0].yzw,float3(m23zw,-m23yw,m23yz));
-    adjM0.z=+dot(M[3].yzw,float3(m01zw,-m01yw,m01yz));
-    adjM0.w=-dot(M[2].yzw,float3(m01zw,-m01yw,m01yz));
-    adjM1.x=-dot(M[1].xzw,float3(m23zw,-m23xw,m23xz));
-    adjM1.y=+dot(M[0].xzw,float3(m23zw,-m23xw,m23xz));
-    adjM1.z=-dot(M[3].xzw,float3(m01zw,-m01xw,m01xz));
-    adjM1.w=+dot(M[2].xzw,float3(m01zw,-m01xw,m01xz));
-    adjM2.x=+dot(M[1].xyw,float3(m23yw,-m23xw,m23xy));
-    adjM2.y=-dot(M[0].xyw,float3(m23yw,-m23xw,m23xy));
-    adjM2.z=+dot(M[3].xyw,float3(m01yw,-m01xw,m01xy));
-    adjM2.w=-dot(M[2].xyw,float3(m01yw,-m01xw,m01xy));
-    adjM3.x=-dot(M[1].xyz,float3(m23yz,-m23xz,m23xy));
-    adjM3.y=+dot(M[0].xyz,float3(m23yz,-m23xz,m23xy));
-    adjM3.z=-dot(M[3].xyz,float3(m01yz,-m01xz,m01xy));
-    adjM3.w=+dot(M[2].xyz,float3(m01yz,-m01xz,m01xy));
-    float invDet=rcp(dot(M[0].xyzw,float4(adjM0.x,adjM1.x,adjM2.x,adjM3.x)));
-    return transpose(float4x4(adjM0*invDet,adjM1*invDet,adjM2*invDet,adjM3*invDet));
-}
+// float4x4 inverse(float4x4 mat): see "Matrix inversion" in hlsl/math.md
 
 v2f vert (float4 vertex : POSITION, float2 uv : TEXCOORD0)
 {
@@ -61,7 +27,10 @@ v2f vert (float4 vertex : POSITION, float2 uv : TEXCOORD0)
 float4 frag (v2f i) : SV_Target
 {
     float4 clipPos = i.clipPos / i.clipPos.w;
-    clipPos.z = tex2Dproj(_CameraDepthTexture, ComputeScreenPos(clipPos));
+    clipPos.z = SAMPLE_DEPTH_TEXTURE_PROJ(_CameraDepthTexture, ComputeScreenPos(clipPos));
+    #if !defined(UNITY_REVERSED_Z)
+    clipPos.z = clipPos.z * 2 - 1; // OpenGL-like clip space goes from -1 to 1
+    #endif
     float4 homWorldPos = mul(i.inverseVP, clipPos);
     float3 wpos = homWorldPos.xyz / homWorldPos.w; // world space fragment position
     return float4(wpos, 1.0f);
@@ -69,7 +38,7 @@ float4 frag (v2f i) : SV_Target
 ```
 
 ## Depth based effects in mirrors
-Depth based effects will show up incorrectly in VRChat mirrors without special handling due to oblique projection matrices. The shader above should handle this correctly. Alternatively, check out this older shader from DJ Lukis:
+Depth based effects will show up incorrectly in VRChat mirrors without special handling due to oblique projection matrices. `LinearEyeDepth` is one example: it assumes depth depends only on the near and far plane, which isn't true for an oblique projection. The shader above should handle this correctly, because it inverts the full matrix. Alternatively, check out this older shader from DJ Lukis:
 
 https://github.com/lukis101/VRCUnityStuffs/blob/master/Shaders/DJL/Overlays/WorldPosOblique.shader
 
@@ -89,10 +58,11 @@ This works, but results in very jagged looking normals at the edges of objects. 
 
 ## Making shaders show up in the depth texture
 For a shader to appear in the depth texture, a couple of properties must be satisfied:
-- The shader/material must have `ZWrite On`.
+- It must write depth, so `ZWrite` must be `On`. That is the default.
 - The shader/material must be on a render queue less or equal to 2500.
-- The shader or one of it's fallbacks must have a `ShadowCaster` pass.
-- There must be an active directional light in the scene. For this reason, many people put a directional light with very low intensity on their avatars when making effects that use depth; a so-called 'depth light'.
+- The shader or one of its fallbacks must have a `ShadowCaster` pass.
+
+The render queue and `ShadowCaster` rules are [documented by Unity](https://docs.unity3d.com/2022.3/Documentation/Manual/SL-CameraDepthTexture.html).
 
 The third property can be satisfied by either adding a `ShadowCaster` pass:
 ```glsl
@@ -136,6 +106,14 @@ SubShader
 FallBack "Standard"
 ```
 
+## Making the camera render a depth texture
+The texture only exists if something asks the camera for it. In VRChat, these are common ways to get one:
+- A realtime directional light with shadows enabled is active, a so-called 'depth light'. It still works when the light is black. This is the usual method on avatars. Lights are [disabled on avatars on Android and Quest](https://creators.vrchat.com/platforms/android/quest-content-limitations/#components).
+- A world sets `VRCCameraSettings.ScreenCamera.DepthTextureMode` from Udon, which needs no light. The value doesn't reflect depth lights: it can read `None` while a light is forcing the depth pass.
+- The camera is the handheld photo camera. `DepthTextureMode.Depth` is always on there, so an effect that works in the camera's preview can still fail in the normal view.
+
+Source: [VRCCameraSettings](https://creators.vrchat.com/worlds/udon/vrc-graphics/vrc-camera-settings/). The black light tip is from [shadertrixx](https://github.com/cnlohr/shadertrixx#best-practice-for-getting-depth-of-a-given-pixel-from-the-depth-texture).
+
 ## Detecting whether shader is rendering to Camera Depth Texture
 As mentioned above, a `ShadowCaster` pass is required for a shader to render to the Camera Depth Texture. Since that pass is also used to render shadows, it can be useful to disambiguate whether we are currently rendering into the Camera Depth Texture or not. That can be achieved with the following code:
 ```glsl
@@ -146,15 +124,20 @@ if (!dot(unity_LightShadowBias, 1))
 ```
 Thanks, Silent!
 
-## Depth buffer is reversed on Oculus Quest
-When writing shaders for the quest, make sure to use the `UNITY_REVERSED_Z` macro.
-For example:
-```glsl
-float z = /* some depth buffer value */;
+## Reversed depth
+On Direct3D 11, Metal and Vulkan, Unity stores depth reversed: 1 at the near plane and 0 at the far plane. On OpenGL and OpenGL ES it goes from 0 at the near plane to 1 at the far plane. PC VRChat runs on Direct3D 11, so depth is reversed there.
 
-#if UNITY_REVERSED_Z
+`UNITY_REVERSED_Z` is defined on the reversed platforms (see `HLSLSupport.cginc`), so test for it instead of assuming a platform:
+```glsl
+float z = /* raw value from the depth texture */;
+
+#if defined(UNITY_REVERSED_Z)
 z = 1.0 - z;
 #endif
 
-...
+// z is now 0 at the near plane and 1 at the far plane
 ```
+
+Don't do this before calling `Linear01Depth` or `LinearEyeDepth`. They take the raw value, because `_ZBufferParams` already [accounts for the direction](https://docs.unity3d.com/2022.3/Documentation/Manual/SL-UnityShaderVariables.html).
+
+`UNITY_NEAR_CLIP_VALUE` is the clip space depth of the near plane on the current platform. See [platform differences](https://docs.unity3d.com/2022.3/Documentation/Manual/SL-PlatformDifferences.html).

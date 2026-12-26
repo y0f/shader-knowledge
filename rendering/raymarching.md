@@ -1,5 +1,5 @@
 # Raymarching
-Some people use raymarching to create cool effects in VRChat. This page does not aim to teach raymarching, but rather sum up the specific steps requried to get raymarched shaders running nicely in game.
+Some people use raymarching to create cool effects in VRChat. This page does not aim to teach raymarching, but rather sum up the specific steps required to get raymarched shaders running nicely in game.
 
 ## Learning raymarching
 To actually learn raymarching, I suggest these links:
@@ -10,7 +10,7 @@ To actually learn raymarching, I suggest these links:
 - https://www.shadertoy.com/view/XllGW4
 - https://www.shadertoy.com/
 
-An well commented example of small raymarcher I've written [is available here](../attachments/RaymarchingExample.shader). It shows marching both in world and object space, as well as how to write depth values.
+A well commented example of a small raymarcher by Pema [is available here](../attachments/RaymarchingExample.shader). It shows marching both in world and object space, as well as how to write depth values.
 
 ## Setting up the camera
 To make our raymarched shader look 3D in Unity (and in game), we need to calculate the ray origin and direction for each pixel based on the main camera position.
@@ -37,7 +37,7 @@ v2f vert (appdata v)
     return o;
 }
 ```
-For marching in object space instead, do the following:
+For marching in object space instead, do the following. Also add `"DisableBatching"="True"` to the SubShader tags, since dynamic batching [transforms vertices to world space](https://docs.unity3d.com/2022.3/Documentation/Manual/SL-SubShaderTags.html) and there is no object space left to march in.
 ```glsl
 v2f vert (appdata v)
 {
@@ -87,7 +87,7 @@ Now, right after calculating the ray origin, do the following:
 ```glsl
 float4 frag (v2f i, float facing : VFACE) : SV_Target
 {
-    float ray_origin = ...;
+    float3 ray_origin = ...;
 
     if (facing > 0) // if front face, move ray origin to vertex pos
         ray_origin = i.vert_position;
@@ -115,14 +115,38 @@ float4 clip_pos = mul(UNITY_MATRIX_VP, float4(hit_position, 1.0));
 depth = clip_pos.z / clip_pos.w;
 ```
 
-## SV_DepthLessEqual
-One issue with writing to the SV_Depth semantic is that disables early Z testing, which might cause performance issues. Another, lesser known semantic exists, which allows you to write depth without disabling early Z testing. The semantic `SV_DepthLessEqual` functions the same as `SV_Depth` but doesn't disable early Z testing as long as the written value is less or equal to the value determined by the rasterizer.
+## Writing depth without losing early Z
+Writing to `SV_Depth` disables early Z testing, so hidden pixels still run the whole marching loop. Two other semantics keep early Z possible, by promising in which direction you move the depth:
 
-This semantic requires using a more recent shading model - add `#pragma target 5.0` to your shader to enable it.
+| Semantic | Promise | Early Z works when the depth test is |
+|----------|---------|--------------------------------------|
+| `SV_DepthLessEqual` | Written depth <= rasterized depth | greater, or greater or equal |
+| `SV_DepthGreaterEqual` | Written depth >= rasterized depth | less, or less or equal |
+
+With [reversed depth](depth-texture.md#reversed-depth), further away means a smaller value and the depth test is 'greater or equal'. A ray that starts at the front face of a mesh can only hit something behind it, so `SV_DepthLessEqual` fits. It doesn't fit when you render back faces, like the example shader and the `Cull Off` setup above do: those hits are in front of the rasterized surface. Use `Cull Back` with it, and keep in mind that the effect then disappears once the camera is inside the mesh.
+
+Both need `#pragma target 5.0`, and the `SV_POSITION` input of the fragment shader must use `centroid` or `sample` interpolation:
+```glsl
+struct v2f
+{
+    centroid float4 vertex : SV_POSITION;
+    ...
+};
+
+float4 frag (v2f i, out float depth : SV_DepthLessEqual) : SV_Target
+{
+    ...
+}
+```
+Without the modifier the compiler stops with `Interpolation mode for PS input position must be linear_noperspective_centroid or linear_noperspective_sample`. `sample` runs the shader once per MSAA sample, so prefer `centroid`.
+
+Breaking the promise is undefined behavior. The specification notes that many implementations don't clamp the value for you, so clamp it yourself if the hit can end up on the wrong side.
+
+Source: [Direct3D 11.3 functional specification](https://microsoft.github.io/DirectX-Specs/d3d/archive/D3D11_3_FunctionalSpec.htm), section 16.9.3.
 
 ## Performance considerations
 Please remember that raymarching can be very expensive, especially in VR at Index-like resolutions. As a rule of thumb:
 
-- Try to keep iteration steps for the marching loop low. Under 50 is preferrable.
-- Always have a maximum distance for march, at which point you just stop marching.
+- Try to keep iteration steps for the marching loop low. Under 50 is preferable.
+- Always have a maximum distance to march, at which point you just stop marching.
 - Try to keep distance functions simple, this is the main way to keep performance under control.
