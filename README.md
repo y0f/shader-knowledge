@@ -9,7 +9,7 @@ This is an independent continuation of [pema99/shader-knowledge](https://github.
 - [GrabPass](rendering/grabpass.md): sharing the screen with other shaders.
 - [Raymarching](rendering/raymarching.md): ray setup, writing depth and early Z.
 - [Render state](rendering/render-state.md): transparent draw order and wireframes.
-- [Stereo rendering](rendering/stereo.md): macros for every VR mode.
+- [Stereo rendering](rendering/stereo.md): macros for every VR mode and reading exact pixels.
 
 ## Geometry
 - [Clip space](geometry/clip-space.md): placing geometry straight on the screen or on an exact pixel.
@@ -26,7 +26,7 @@ This is an independent continuation of [pema99/shader-knowledge](https://github.
 - [Udon](data/udon.md): sending data to shaders and reading it back.
 
 ## HLSL and ShaderLab
-- [Compiler](hlsl/compiler.md): flow control attributes, pragmas and debugging.
+- [Compiler](hlsl/compiler.md): flow control attributes, pragmas, first draw stutter and debugging.
 - [Material properties](hlsl/properties.md): drawers, default textures and global overrides.
 - [Math](hlsl/math.md): modulo, matrix inverse and spherical harmonics.
 - [Textures and samplers](hlsl/textures.md): existence checks, inline samplers and sampler limits.

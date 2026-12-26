@@ -36,6 +36,23 @@ You can make larger shaders compile much faster by disabling compiler optimizati
 
 Where `d3d11` is the graphics API you are using. Note that this will make the compiled shader less performant, so is mostly useful when iterating. Never leave this line in shaders intended for production.
 
+## Stutter when a shader is first drawn
+Unity compiles HLSL to Direct3D bytecode when you build. The graphics driver still has to translate that bytecode for the graphics card, and Unity only hands it over [when a variant is first drawn](https://docs.unity3d.com/2022.3/Documentation/Manual/shader-loading.html). For a large shader, such as a raymarcher, that takes long enough to see.
+
+Every variant is translated separately, so a shader that you have already seen in desktop mode can still stutter in VR. Measured in the Unity editor on one PC, with a large set of raymarching shaders. Expect other times on other hardware:
+
+| First draw of the `UNITY_SINGLE_PASS_STEREO` variant | Shaders | Extra time |
+|------|---------|------------|
+| Not translated before | 59 | 125 ms on average, 371 ms at most |
+| Translated in an earlier session | 1997 | 1 ms median, 7 ms at most |
+
+The second row is fast because the driver keeps the result on disk. This makes the stutter easy to miss: you see it once, but everyone who visits for the first time gets it too. To see it again yourself, change the shader code.
+
+If your world switches between large shaders:
+- Draw each shader once before it is needed, at a moment when a stutter doesn't matter. Discarding every pixel in the fragment shader is enough, the variant still gets translated.
+- Do this in the mode people play in. Drawing it in desktop mode doesn't prepare the VR variant.
+- Limit how many you prepare at once. At 125 ms each, 100 shaders can take more than 10 seconds.
+
 ## Debugging in RenderDoc
 ```glsl
 #pragma enable_d3d11_debug_symbols
