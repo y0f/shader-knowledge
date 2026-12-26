@@ -9,29 +9,38 @@ This is an independent continuation of [pema99/shader-knowledge](https://github.
 - [GrabPass](rendering/grabpass.md): sharing the screen with other shaders.
 - [Raymarching](rendering/raymarching.md): ray setup, writing depth and early Z.
 - [Render state](rendering/render-state.md): transparent draw order and wireframes.
+- [Stereo rendering](rendering/stereo.md): macros for every VR mode.
 
 ## Geometry
-- [Clip space](geometry/clip-space.md): placing geometry straight on the screen.
+- [Clip space](geometry/clip-space.md): placing geometry straight on the screen or on an exact pixel.
 - [Geometry shaders](geometry/geometry-shaders.md): generating geometry, instancing and output limits.
 
 ## Data
 - [Camera loops](data/camera-loops.md): stateful shaders with cameras.
+- [Custom Render Textures](data/custom-render-textures.md): stateful shaders without a camera.
 - [GPU instancing](data/gpu-instancing.md): reading the positions of other renderers.
 - [Large arrays](data/large-arrays.md): getting past the 1023-element limit.
 - [Multiple render targets](data/mrt.md): writing up to 8 textures in one pass.
-- [Packing data](data/packing.md): storing integers in float textures.
+- [Packing data](data/packing.md): storing integers in float textures and lists in any texture.
 - [Point lights](data/point-lights.md): passing positions to shaders with lights.
-- [Udon](data/udon.md): reading shader output in Udon.
+- [Udon](data/udon.md): sending data to shaders and reading it back.
 
 ## HLSL and ShaderLab
-- [Compiler](hlsl/compiler.md): flow control attributes and pragmas.
+- [Compiler](hlsl/compiler.md): flow control attributes, pragmas and debugging.
 - [Material properties](hlsl/properties.md): drawers, default textures and global overrides.
 - [Math](hlsl/math.md): modulo, matrix inverse and spherical harmonics.
-- [Textures and samplers](hlsl/textures.md): existence checks and inline samplers.
+- [Textures and samplers](hlsl/textures.md): existence checks, inline samplers and sampler limits.
 
 ## VRChat
-- [Avatars](vrchat/avatars.md): behaviour that differs between local and remote players.
-- [Shader globals](vrchat/shader-globals.md): detecting mirrors, cameras and VR.
+- [Avatars](vrchat/avatars.md): platform limits, layers and mesh bounds.
+- [Shader fallback](vrchat/shader-fallback.md): what people see when they block your shader.
+- [Shader globals](vrchat/shader-globals.md): detecting mirrors, cameras and VR, and reading the time.
 
 ## More
-- [Resources](resources.md): tutorials, talks and other collections.
+- [Resources](resources.md): documentation, tutorials and other collections.
+
+## Sources
+Pages link to the documentation or person behind a claim. Unity links and shader code are for Unity 2022.3, the version VRChat uses. Most notes without a source come from the original repository.
+
+## License
+[MIT](LICENSE). Snippets credited to [shadertrixx](https://github.com/cnlohr/shadertrixx) are from that repository, which is also MIT licensed.
