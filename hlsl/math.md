@@ -1,13 +1,20 @@
 # Math
 
 ## GLSL modulo operator
-Use this instead of HLSL's piece of shit `fmod`. It behaves better on negative numbers.
+HLSL's `fmod` returns a result with the sign of the first argument, so patterns break where coordinates turn negative. Use this instead:
 ```glsl
 #define glsl_mod(x,y) (((x)-(y)*floor((x)/(y))))
 ```
 
+| | `fmod` | `glsl_mod` |
+|-|--------|------------|
+| x = -0.25, y = 1 | -0.25 | 0.75 |
+| x = -1.5, y = 2 | -1.5 | 0.5 |
+
 ## Matrix inversion
-A simple function to invert a matrix, Thanks Lox
+A simple function to invert a matrix. Thanks, Lox.
+
+You often don't need it. Unity already provides `unity_WorldToObject` and `UNITY_MATRIX_I_V`. There is no built-in inverse of `UNITY_MATRIX_VP`, which you need to [get positions from depth](../rendering/depth-texture.md#worldspace-from-depth). Calculate it in the vertex shader and pass it on with `nointerpolation`, so it doesn't run for every pixel.
 
 ```glsl
 float4x4 inverse(float4x4 mat)
@@ -51,7 +58,7 @@ float4x4 inverse(float4x4 mat)
 D4rkpl4y3r describes in [this series of posts](https://twitter.com/d4rkpl4y3r_vr/status/1550151768067215362) how one can use mipmaps to efficiently implement compaction (or other kinds of prefix sum).
 
 ## Order of Spherical Harmonics shader coefficients
-Below is a snippet describing the correspondence between the `SphericalHarmonicsL2` and the uniforms fed to shaders for probe lighting (`unity_SHAr`...`unity_SHC`):
+Unity's HDRP packs them [in the same order](https://github.com/Unity-Technologies/Graphics/blob/master/Packages/com.unity.render-pipelines.high-definition/Runtime/Lighting/SphericalHarmonics.cs). Below is a snippet describing the correspondence between the `SphericalHarmonicsL2` and the uniforms fed to shaders for probe lighting (`unity_SHAr`...`unity_SHC`):
 ```cs
 // outCoeffs must be size 7
 private void SHToShaderCoefficients(ref SphericalHarmonicsL2 sh, ref Vector4[] outCoeffs)

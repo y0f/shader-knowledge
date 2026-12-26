@@ -1,7 +1,7 @@
 # Material properties
 
-## Some tricks with shader properties
-You can make an integer slider property using the IntRange attribute such:
+## Drawers
+You can make an integer slider property using the IntRange attribute like so:
 
 ```glsl
 Properties {
@@ -24,7 +24,12 @@ SubShader
 }
 ```
 
-**Always** make sure to use the `[ToggleUI]` attribute for checkboxes. Never use `[Toggle]` as it implicitly creates a keyword.
+Use `[ToggleUI]` for checkboxes. `[Toggle]` also [enables a keyword](https://docs.unity3d.com/2022.3/Documentation/ScriptReference/MaterialPropertyDrawer.html), named after the property in uppercase with `_ON` behind it. If you do want a keyword, name it and declare it as local, so it doesn't count towards the global keywords:
+```glsl
+[Toggle(_USE_DETAIL)] _UseDetail ("Use detail", Float) = 0
+...
+#pragma shader_feature_local _USE_DETAIL
+```
 
 You can also create enum dropdown properties manually as such:
 ```glsl
@@ -44,8 +49,8 @@ When declaring a texture property in a shader, you can set a default value for i
 ```txt
 _MainTex ("My Texture", 2D) = "white"{}
 ```
-Most people know of values such as "white" and "black", but there are quite a few other undocumented ones. Here is a list of some values you can use:
-```glsl
+Most people know of values such as "white" and "black", but there are quite a few others. Here is a list of some values you can use:
+```txt
 red
 gray
 grey
@@ -87,4 +92,6 @@ Properties
 }
 ```
 
-You are able to override it globally with Shader.SetGlobalTexture(). If you give it a default value, like "white", this doesn't work.
+You are able to override it globally with `Shader.SetGlobalTexture()`, or `VRCShader.SetGlobalTexture()` [in Udon](../data/udon.md#sending-data-to-shaders). If you give it a default value, like "white", this doesn't work.
+
+For other property types, leave the property out of the `Properties` block. Unity only uses a global value when [the material doesn't define the property](https://docs.unity3d.com/2022.3/Documentation/ScriptReference/Shader.SetGlobalTexture.html).
