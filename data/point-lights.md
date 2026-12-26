@@ -1,10 +1,8 @@
 # Point lights
-
-## Point light position abuse
 Many people use point lights to get the positions of arbitrary objects in shaders. To do this, first set `LightMode` of your shader to a setting that will allow for sampling lights:
 
 ```glsl
-Tags { "LightMode"="FowardBase" }
+Tags { "LightMode"="ForwardBase" }
 ...
 ```
 
@@ -13,7 +11,7 @@ Then, in the shader, you can use this code to get the world space position of th
 float3 light_pos = float3(unity_4LightPosX0[i], unity_4LightPosY0[i], unity_4LightPosZ0[i]);
 ```
 
-To prevent annoyance, most people set the color of their point lights to fully back (0, 0, 0) and use the alpha value to distinguish between point lights. You can get the alpha value of the `i`'th light as so:
+To prevent annoyance, most people set the color of their point lights to fully black (0, 0, 0) and use the alpha value to distinguish between point lights. You can get the alpha value of the `i`'th light as so:
 
 ```glsl
 unity_LightColor[i].a
@@ -37,3 +35,8 @@ Pass
     ENDCG
 }
 ```
+
+## Limits
+- Unity only fills in the first [four non-important point lights](https://docs.unity3d.com/2022.3/Documentation/Manual/SL-UnityShaderVariables.html), and only in the `ForwardBase` pass.
+- Lights on avatars are [disabled on Android and Quest](https://creators.vrchat.com/platforms/android/quest-content-limitations/#components).
+- In worlds, `VRCShader.SetGlobalVector` passes a position to every shader without using a light. See [Udon](udon.md#sending-data-to-shaders). [GPU instancing](gpu-instancing.md) is another way to read positions.

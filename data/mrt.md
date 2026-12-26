@@ -1,5 +1,5 @@
 # Multiple Render Targets
-Multiple Render Targets (MRT) is a technique that can be used to render to up to 8 RenderTextures in a single pass of a single shader. This is great for cleanliness and performance, but can only be used in worlds. For more information about MRT than I provide here, including great tips to make it performant, I suggest looking at [chlohr's great shadertrixx repo](https://github.com/cnlohr/shadertrixx#mrt).
+Multiple Render Targets (MRT) is a technique that can be used to render to up to 8 RenderTextures in a single pass of a single shader. This is great for cleanliness and performance, but can only be used in worlds. For more information about MRT than I provide here, including great tips to make it performant, I suggest looking at [cnlohr's great shadertrixx repo](https://github.com/cnlohr/shadertrixx#mrt).
 
 ## How to setup
 MRT in its most basic form is fairly straight forward to setup:
@@ -8,11 +8,12 @@ MRT in its most basic form is fairly straight forward to setup:
 3. Use `Camera.SetTargetBuffers` to point the camera to the RenderTextures.
 4. Use the `SV_Target0` - `SV_Target7` semantics in a shader to write to each of these RenderTextures.
 
-Let's explore those last 2 steps more in depth. To setup MRT, we need to make a script that calls `Camera.SetTargetBuffers`. Here is an example:
+Let's explore those last 2 steps more in depth. To setup MRT, we need to make an UdonSharp script that calls `Camera.SetTargetBuffers`. Here is an example:
 ```csharp
+using UdonSharp;
 using UnityEngine;
 
-public class SetMRT : MonoBehaviour
+public class SetMRT : UdonSharpBehaviour
 {
     public RenderTexture RT0, RT1, RT2, RT3;
 
@@ -26,7 +27,7 @@ public class SetMRT : MonoBehaviour
 ```
 This script, when attached to a Camera, will allow you to render to the 4 RenderTextures assigned to `RT0`, `RT1`, `RT2` and `RT3`. This can easily be extended to support up to 8 RenderTextures. Keep in mind you can only (and must) render to _one_ depth buffer, which is the second argument of `SetTargetBuffers`.
 
-Now, let's write a shader that makes use of MRT. It is very simple to do, you modify your fragment function to output a struct where each field has a `SV_TargetN` semantic where `N` is an integer from 0-7. Then, you simple write to each of these fields to write to each of the render targets:
+Now, let's write a shader that makes use of MRT. It is very simple to do, you modify your fragment function to output a struct where each field has a `SV_TargetN` semantic where `N` is an integer from 0-7. Then, you simply write to each of these fields to write to each of the render targets:
 ```glsl
 #pragma fragment frag
 ...
@@ -50,16 +51,19 @@ fragout frag (v2f i)
 }
 ```
 
-With this setup, put the shader on a some piece of geometry, I'll use a cube, and enter playmode to test it out. Make sure the camera can see the geometry. Now, notice how each RenderTexture will contain different results:
+With this setup, put the shader on some piece of geometry, I'll use a cube, and enter playmode to test it out. Make sure the camera can see the geometry. Now, notice how each RenderTexture will contain different results:
 
 ![](../images/MRT1.gif)
+
+## Camera order
+Cameras that use `SetTargetBuffers` ignore their depth setting. They render in the order in which you called `SetTargetBuffers` on them, so make those calls in the order you need. From [shadertrixx](https://github.com/cnlohr/shadertrixx#mrt).
 
 ## MRT camera loops
 MRT is especially useful for implementing large camera loops with a single pass. This is quite an advanced topic, so as a prerequisite, you should understand camera loops, which are explained [here](camera-loops.md).
 
-The idea is to use MRT to implement the equivalent of up to 8 consecutive camera loops in a single pass. Note that camera loops with this setup must be double-buffered. To keep the examples fairly simple, I'll implement the equivalent of 3 consecutive camera loops using MRT, though you can do up 8, as mentioned earlier.
+The idea is to use MRT to implement the equivalent of up to 8 consecutive camera loops in a single pass. Note that camera loops with this setup must be double-buffered. To keep the examples fairly simple, I'll implement the equivalent of 3 consecutive camera loops using MRT, though you can do up to 8, as mentioned earlier.
 
-First, we set up our double-buffered camera loop as usual. 2 ortographic cameras looking at a quads. There is no need to assign anything to their 'Target Texture' field.
+First, we set up our double-buffered camera loop as usual. 2 orthographic cameras looking at quads. There is no need to assign anything to their 'Target Texture' field.
 
 ![](../images/MRT2.png)
 
@@ -67,9 +71,10 @@ Next, we create 6 RenderTextures with the same sizes (2 for each of 3 camera loo
 
 Now, we need a script to assign our RenderTextures using `SetTargetBuffers`:
 ```csharp
+using UdonSharp;
 using UnityEngine;
 
-public class SetMRT : MonoBehaviour
+public class SetMRT : UdonSharpBehaviour
 {
     public Camera LoopCamera;
     public Camera DBCamera;
@@ -107,7 +112,7 @@ SubShader
         sampler2D _RT1;
         sampler2D _RT2;
         ...
-        ENDPROGRAM
+        ENDCG
     }
 }
 ```
@@ -148,7 +153,7 @@ fragout frag (v2f i)
     return res;
 }
 ```
-Now, we make materials for the 2 shaders and apply them to our 2 quads. Make sure to criss-cross the texture properties to implement double buffering. IE. feed the output textures of the first camera to other cameras associated quad, and vice-versa.
+Now, we make materials for the 2 shaders and apply them to our 2 quads. Make sure to criss-cross the texture properties to implement double buffering. IE. feed the output textures of the first camera to the other cameras associated quad, and vice-versa.
 
 Now, to make sure we can actually see each of the 3 simulated loops in action, I'll put each of the 3 main RenderTextures on quads. If everything was set up correctly, you should be able to enter playmode and see the loops running in the game view:
 
@@ -156,7 +161,7 @@ Now, to make sure we can actually see each of the 3 simulated loops in action, I
 
 Here, the 3 top quads are simply showing the 3 main RenderTextures, and the bottom 2 make up the camera loop, being the main loop quad and double-buffering quad respectively.
 
-I realize some may struggle setting this up. For that reason, I have attached an UnityPackage containing an scene with this example setup in attachments folder. You can grab it [here](../attachments/MRTExample.unitypackage).
+I realize some may struggle setting this up. For that reason, I have attached a UnityPackage containing a scene with this example setup in the attachments folder. You can grab it [here](../attachments/MRTExample.unitypackage).
 
 ## A note about Oculus Quest
 There is an issue with Oculus Quest where the main render target of the _last_ Camera which you call `SetTargetBuffers` on will have a strange debug menu drawn over it. If you run into this issue, just make another Camera which isn't used for anything, and call `SetTargetBuffers` on it, pointing it to some dummy RenderTexture.

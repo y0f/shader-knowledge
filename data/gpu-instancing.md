@@ -1,9 +1,9 @@
 # GPU instancing tricks
 
-GPU instancing is a feature primarily used for improving performance of rendering many of the same mesh. However, we it can be abused as a method of getting the positions of arbitrary objects in a shader, as an alternative to point lights (see [point lights](point-lights.md)).
+GPU instancing is a feature primarily used for improving performance of rendering many of the same mesh. However, it can be abused as a method of getting the positions of arbitrary objects in a shader, as an alternative to point lights (see [point lights](point-lights.md)).
 
 ## How to setup
-At the top the shader, add a pragma for instancing:
+At the top of the shader, add a pragma for instancing:
 ```glsl
 #pragma multi_compile_instancing
 ```
@@ -114,18 +114,20 @@ And the result looks like so:
 Notice how changing any of the 3 cubes affects the shading of all 3.
 
 ## Distinguishing renderers
-You may notice an issue with the previous example. The instance ID of each renderer seems to be changing depending their position, causing the order of the color strips to change seemingly at random.
+You may notice an issue with the previous example. The instance ID of each renderer seems to be changing depending on their position, causing the order of the color strips to change seemingly at random.
 
 A common use case of this technique is to have 1 of the renderers do all the rendering, while the other renderers sole purpose is to track position. To properly implement this, we need to be able to pin or at least keep track of which renderer is which.
 
 #### Solution one - Custom properties
 One solution is to set some sort of property on each renderer to identify, such as a custom scale. For example, lets set the scale for one of the renderers in the previous example to 0.4, and look for that specific number in the shader. Above the previous return statement I add:
 ```glsl
-if (unity_ObjectToWorld[0][0].x == 0.4) return 0;
+if (abs(length(unity_ObjectToWorld._m00_m10_m20) - 0.4) < 0.001) return 0;
 ```
 Now the cube with scale of 0.4 is rendered differently from the other 2, even though all 3 positions are still tracked:
 
 ![img](../images/Instance2.gif)
+
+The length of the first matrix column is the X scale, also when the object is rotated.
 
 This solution isn't very robust though, so a better solution is described in the following section.
 
@@ -167,6 +169,28 @@ float4 frag (v2f i) : SV_Target
 And see how every renderer is getting a different, stable shade of gray:
 
 ![img](../images/Instance4.gif)
+
+#### Solution three - Instanced properties
+In worlds, a script can give each renderer its own ID with a `MaterialPropertyBlock`. Declare the property in the shader:
+```glsl
+UNITY_INSTANCING_BUFFER_START(Props)
+    UNITY_DEFINE_INSTANCED_PROP(float, _TrackerID)
+UNITY_INSTANCING_BUFFER_END(Props)
+```
+And read it after `UNITY_SETUP_INSTANCE_ID`:
+```glsl
+float id = UNITY_ACCESS_INSTANCED_PROP(Props, _TrackerID);
+```
+Then set it on each renderer:
+```csharp
+var block = new MaterialPropertyBlock();
+block.SetFloat("_TrackerID", id);
+GetComponent<Renderer>().SetPropertyBlock(block);
+```
+Renderers with different values still end up in the same batch. See [creating shaders that support GPU instancing](https://docs.unity3d.com/2022.3/Documentation/Manual/gpu-instancing-shader.html).
+
+## Batch size
+You can only read renderers from the same batch. On most platforms, Unity divides the maximum constant buffer size by the size of the per-instance data to [decide how many fit](https://docs.unity3d.com/2022.3/Documentation/Manual/gpu-instancing-shader.html). With two `float4x4` matrices (128 bytes) and a 64 KiB buffer, that is at most 512.
 
 ## Directly accessing instance data buffer
 If you don't want to jump through the hoops of using macros to access specific transform matrices, you can directly access the data like so:

@@ -3,7 +3,7 @@
 ## What is the purpose
 Camera loops are a way of creating stateful shaders. That is, shaders that can store state and base new calculations on this previous state. Useful for GPU particles, fluid simulations, shader-based games etc.
 
-Unlike Custom Render Textures (CRTs), camera loops work well on avatars, but have the caveat of only being visible to friends, regardless of safety settings.
+Unlike [Custom Render Textures](custom-render-textures.md) (CRTs), camera loops work well on avatars, but other players only see them under [certain conditions](#who-can-see-avatar-cameras). In worlds, a Custom Render Texture is usually simpler.
 
 ## How to setup a basic camera loop
 First, we setup the camera:
@@ -15,7 +15,7 @@ First, we setup the camera:
 - Drag the new RenderTexture into the cameras 'Target Texture' field
 - Optionally remove the 'Audio Listener' component from the camera GameObject
 
-Next, we setup of buffer quad:
+Next, we set up the buffer quad:
 - Create a new quad (Right click hierarchy > 3D Object > Quad) and parent it to the camera
 - Make sure the quad is at position X=0, Y=0 and is inside the cameras view on the Z-axis.
 - Create a new shader (Right click asset view > Shader > Unlit Shader)
@@ -32,11 +32,11 @@ At the end of this, your setup should look roughly like so:
 
 ## Making the loop do something
 - Open the shader you created previously in an editor
-- Change the last line of the frag function from `return col;` to `return frac(col + 0.01);`, this should cause the quad to be colored slightly brighter than it was last frame, every frame, until the color becomes fully white and wraps around. `col` will be the color the quad at the current pixel last frame.
+- Change the last line of the frag function from `return col;` to `return frac(col + 0.01);`, this should cause the quad to be colored slightly brighter than it was last frame, every frame, until the color becomes fully white and wraps around. `col` will be the color the quad had at the current pixel last frame.
 - Enter play mode to see the camera loop in action
 ![img](../images/CamLoop2.gif)
 
-In general, you can read any pixel of the the RenderTexture within the shader to get the color at that pixel _last_ frame. Calculations can then be based on these colors. You can essentially view each pixel in the RenderTexture as a memory cell that can be read from and written to. For example, if the goal were to implement GPU-based particles, each pixel might store the position of a particle in its color.
+In general, you can read any pixel of the RenderTexture within the shader to get the color at that pixel _last_ frame. Calculations can then be based on these colors. You can essentially view each pixel in the RenderTexture as a memory cell that can be read from and written to. For example, if the goal were to implement GPU-based particles, each pixel might store the position of a particle in its color.
 
 ## Double buffering
 Some RenderTexture formats will have issues with the current setup, specifically floating point formats. To demonstrate, change the RenderTextures 'Color Format' to 'ARGB Float'. Notice now that the quad will be a constant shade of gray, and the loop doesn't function. To fix this, I know of 2 methods:
@@ -50,7 +50,7 @@ With these settings, the camera loop should function once again. This is a bad s
 - It breaks directly indexing into the RenderTexture (with integer coordinates)
 
 #### Double buffering - The proper, slightly more tedious method
-A more proper solution is 2 use camera loops, where one of them acts like a double buffer.
+A more proper solution is to use 2 camera loops, where one of them acts like a double buffer.
 - Copy the entire camera loop in the scene, move it a bit so the 2 loops don't overlap
 - Make a new RenderTexture with the same settings as the first
 - Make a new material using a simple unlit shader (not the shader you wrote previously)
@@ -73,7 +73,7 @@ The setup looks like so:
 ## Tips for avatars
 One of the main use cases of camera loops are stateful shaders on avatars. When using them for this, there are a couple of caveats to keep in mind:
 
-- Camera components are disabled when the avatar is loaded. To get around this, when using cameras on an avatar, you must use an animation to enable the camera component, and have it disabled during upload.
+- Camera components of other players are disabled when the avatar is loaded. To get around this, when using cameras on an avatar, you must use an animation to enable the camera component, and have it disabled during upload.
 - Objects attached to your avatar get forced onto the player-related layers (Player, PlayerLocal, MirrorReflection). However, the UiMenu Layer is special and can be used on avatars. It is good practice to put the camera loop quad and the culling mask of the camera to _only_ UiMenu for better performance.
 - If you are having issues with parts of the avatar rendering over the camera loop quad, you can set a high render queue on the material and use `ZTest Always` in the shader.
 - In order to make the camera loop invisible to players (so they don't see the quad), you can check if `_ProjectionParams.z`, which tells you the max clipping distance of the current camera, matches the settings of the camera you are using for the loop. In practice, this may look like:
@@ -87,14 +87,26 @@ float4 frag(v2f i) : SV_Target {
 }
 ```
 
+## Who can see avatar cameras
+Cameras on your own avatar always work for you. On someone else's avatar they are removed, unless one of these is true:
+- You are friends. Becoming friends doesn't reload the avatar, so the camera only appears after it loads again.
+- You chose "Show Avatar" for that person.
+
+On Android and Quest, avatar cameras are [disabled for everyone](https://creators.vrchat.com/platforms/android/quest-content-limitations/#components).
+
+Source: [cameras on avatars](https://github.com/vrchat-community/creator-docs/blob/main/Docs/docs/avatars/whitelisted-avatar-components/index.md#cameras-on-avatars).
+
+## Performance in worlds
+Tips from [shadertrixx](https://github.com/cnlohr/shadertrixx#making-camera-computation-loops-performant):
+- Give the camera, its culling mask and the quad a layer that nothing else uses, and remove that layer from the culling mask of every light.
+- Call `camera.SetReplacementShader(shader, "")` with the shader that is on the quad. This avoids a large number of `OnRenderObject()` callbacks in complex scenes. Leave the tag empty, since using one makes it slow again.
+
 ## Other issues and caveats
 
 Some things to keep in mind when using camera loops:
-- Cameras are **friends only** regardless of safety settings.
-- If you add someone using a camera-utilizing shader, you'll have to rejoin the instance to see it.
 - Cloning an avatar using a camera loop causes jankiness because both instances of that avatar will be writing to the same RenderTexture due to them having the same avatar ID. A quick way around this limitation is to just use different uploads of that avatar. You can either distribute a prefab or detach the blueprint ID from the avatar and upload it again.
 
 ## A note about the HDR setting on cameras
-It is slightly misleading to say that only floating point texture formats need double buffering. Actually, all formats do if HDR rendering isn't for the cameras involved. When HDR is enabled, the camera will blit to a 16-bit floating point texture format under the hood. When an integer texture format is used for the loop, this mismatch in formats essentially implements double buffering for you. A working non double buffered camera loop using a integer format will break if HDR is disabled.
+It is slightly misleading to say that only floating point texture formats need double buffering. Actually, all formats do if HDR rendering isn't enabled for the cameras involved. When HDR is enabled, the camera will blit to a 16-bit floating point texture format under the hood. When an integer texture format is used for the loop, this mismatch in formats essentially implements double buffering for you. A working non double buffered camera loop using an integer format will break if HDR is disabled.
 
 Note that this behavior can cause precision issues, when using texture formats that have more than 16 bits of data per channel for the loop, while not using a double buffered loop - one such format is ARGB Int. For this reason, it is probably wise to always use double-buffering, even if it doesn't seem needed, and consider disabling HDR on the cameras if it ends up causing issues.
